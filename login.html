@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON OVERDRIVE // PILOT ACCESS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Rajdhani', sans-serif;
+    }
+
+    .login-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0a0015 0%, #15003e 25%, #0a0015 50%, #1a0033 75%, #0a0015 100%);
+      z-index: 0;
+    }
+
+    .grid-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(0deg, transparent 24%, rgba(255, 0, 127, 0.05) 25%, rgba(255, 0, 127, 0.05) 26%, transparent 27%, transparent 74%, rgba(255, 0, 127, 0.05) 75%, rgba(255, 0, 127, 0.05) 76%, transparent 77%, transparent),
+        linear-gradient(90deg, transparent 24%, rgba(0, 240, 255, 0.05) 25%, rgba(0, 240, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 240, 255, 0.05) 75%, rgba(0, 240, 255, 0.05) 76%, transparent 77%, transparent);
+      background-size: 80px 80px;
+      animation: gridScroll 8s linear infinite;
+      z-index: 1;
+      opacity: 0.8;
+    }
+
+    @keyframes gridScroll {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(80px); }
+    }
+
+    .orb-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.4;
+    }
+
+    .orb1 {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(255, 0, 127, 0.8), transparent);
+      top: -100px;
+      left: -100px;
+      animation: float1 20s ease-in-out infinite;
+    }
+
+    .orb2 {
+      width: 250px;
+      height: 250px;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.8), transparent);
+      bottom: -50px;
+      right: -50px;
+      animation: float2 25s ease-in-out infinite;
+    }
+
+    .orb3 {
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(189, 0, 255, 0.6), transparent);
+      top: 40%;
+      right: 10%;
+      animation: float3 22s ease-in-out infinite;
+    }
+
+    @keyframes float1 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(50px, 60px); }
+    }
+
+    @keyframes float2 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-60px, -50px); }
+    }
+
+    @keyframes float3 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-80px, 70px); }
+    }
+
+    .scanlines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.15) 0px,
+        rgba(0, 0, 0, 0.15) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+      z-index: 2;
+      pointer-events: none;
+      animation: scanFlicker 0.15s infinite;
+    }
+
+    @keyframes scanFlicker {
+      0% { opacity: 0.95; }
+      50% { opacity: 1; }
+      100% { opacity: 0.97; }
+    }
+
+    .login-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      perspective: 1000px;
+    }
+
+    .particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .particle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: radial-gradient(circle, #00f0ff, transparent);
+      border-radius: 50%;
+      opacity: 0.8;
+      box-shadow: 0 0 6px #00f0ff;
+    }
+
+    .login-card {
+      position: relative;
+      z-index: 11;
+      width: 90%;
+      max-width: 480px;
+      background: rgba(10, 0, 20, 0.7);
+      backdrop-filter: blur(20px);
+      border: 2px solid;
+      border-image: linear-gradient(135deg, #ff007f, #00f0ff, #bd00ff) 1;
+      border-radius: 8px;
+      padding: 50px 40px;
+      box-shadow: 
+        0 0 50px rgba(255, 0, 127, 0.3),
+        0 0 100px rgba(0, 240, 255, 0.15),
+        inset 0 0 30px rgba(255, 0, 127, 0.1);
+      animation: cardEntry 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transform: translateZ(50px);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes cardEntry {
+      0% {
+        opacity: 0;
+        transform: translateZ(50px) translateY(40px) scale(0.9);
+      }
+      100% {
+        opacity: 1;
+        transform: translateZ(50px) scale(1);
+      }
+    }
+
+    .login-title {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .login-title-line1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: #00f0ff;
+      text-shadow: 
+        0 0 20px rgba(0, 240, 255, 0.8),
+        0 0 40px rgba(0, 240, 255, 0.4);
+      letter-spacing: 6px;
+      animation: glow-pulse 2s ease-in-out infinite;
+    }
+
+    .login-title-line2 {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #ff007f;
+      text-shadow: 0 0 15px rgba(255, 0, 127, 0.6);
+      letter-spacing: 3px;
+      margin-top: 5px;
+    }
+
+    @keyframes glow-pulse {
+      0%, 100% {
+        text-shadow: 
+          0 0 20px rgba(0, 240, 255, 0.8),
+          0 0 40px rgba(0, 240, 255, 0.4);
+      }
+      50% {
+        text-shadow: 
+          0 0 30px rgba(0, 240, 255, 1),
+          0 0 50px rgba(0, 240, 255, 0.6);
+      }
+    }
+
+    .login-subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #00f0ff;
+      letter-spacing: 3px;
+      margin: 20px 0 30px 0;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+      animation: subtitle-fade 1.5s ease-out;
+    }
+
+    @keyframes subtitle-fade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid rgba(255, 0, 127, 0.2);
+      padding-bottom: 15px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 12px 0;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-tab::before {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #ff007f, #00f0ff);
+      transform: scaleX(0);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .auth-tab:hover {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .auth-tab.active {
+      color: #00f0ff;
+      text-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+    }
+
+    .auth-tab.active::before {
+      transform: scaleX(1);
+    }
+
+    .auth-form {
+      display: none;
+      animation: formFade 0.3s ease-out;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
+
+    @keyframes formFade {
+      0% { opacity: 0; transform: translateY(-10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+      animation: inputEntry 0.5s ease-out backwards;
+    }
+
+    .form-group:nth-child(1) { animation-delay: 0.1s; }
+    .form-group:nth-child(2) { animation-delay: 0.15s; }
+    .form-group:nth-child(3) { animation-delay: 0.2s; }
+    .form-group:nth-child(4) { animation-delay: 0.25s; }
+
+    @keyframes inputEntry {
+      0% { opacity: 0; transform: translateX(-20px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #00f0ff;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 2px solid rgba(255, 0, 127, 0.3);
+      border-radius: 4px;
+      color: #ffffff;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      outline: none;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .form-input:focus {
+      border-color: #ff007f;
+      background: rgba(255, 0, 127, 0.05);
+      box-shadow: 
+        0 0 20px rgba(255, 0, 127, 0.4),
+        inset 0 0 10px rgba(255, 0, 127, 0.1);
+    }
+
+    .form-input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      animation: inputEntry 0.5s ease-out 0.3s backwards;
+    }
+
+    .remember-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #ff007f;
+    }
+
+    .checkbox-label {
+      font-size: 0.9rem;
+      color: #00f0ff;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .error-msg {
+      display: none;
+      background: rgba(255, 0, 60, 0.15);
+      border: 2px solid #ff003c;
+      color: #ff85a2;
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+      text-align: center;
+      font-weight: 600;
+      text-shadow: 0 0 8px rgba(255, 0, 60, 0.3);
+      animation: errorShake 0.3s ease-in-out;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .form-btn {
+      width: 100%;
+      padding: 16px;
+      background: transparent;
+      border: 2px solid #ff007f;
+      border-radius: 4px;
+      color: #ffffff;
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      margin-top: 10px;
+      text-shadow: 0 0 10px rgba(255, 0, 127, 0.3);
+      box-shadow: 0 0 20px rgba(255, 0, 127, 0.2), inset 0 0 20px rgba(255, 0, 127, 0.05);
+      animation: buttonEntry 0.6s ease-out backwards;
+    }
+
+    .form-btn:nth-of-type(1) { animation-delay: 0.3s; }
+
+    @keyframes buttonEntry {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .form-btn:hover::before {
+      left: 100%;
+    }
+
+    .form-btn:hover {
+      background: #ff007f;
+      color: #0a0015;
+      box-shadow: 
+        0 0 40px rgba(255, 0, 127, 0.8),
+        inset 0 0 20px rgba(255, 0, 127, 0.3);
+      transform: translateY(-3px);
+      border-color: #ff007f;
+    }
+
+    .form-btn:active {
+      transform: translateY(-1px);
+    }
+
+    .divider {
+      text-align: center;
+      margin: 25px 0;
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .google-btn {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 2px solid #00f0ff;
+      border-radius: 4px;
+      color: #00f0ff;
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 15px;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .google-btn:hover {
+      background: #00f0ff;
+      color: #0a0015;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.8);
+    }
+
+    .auth-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    .guest-link, .forgot-link {
+      font-size: 0.85rem;
+      color: #00f0ff;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .guest-link::before, .forgot-link::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 240, 255, 0.1);
+      transition: left 0.3s ease;
+      z-index: -1;
+    }
+
+    .guest-link:hover::before, .forgot-link:hover::before {
+      left: 0;
+    }
+
+    .guest-link:hover, .forgot-link:hover {
+      text-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+      border-color: #00f0ff;
+    }
+
+    .corner-decor {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #00f0ff;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    }
+
+    .corner-tl {
+      top: -10px;
+      left: -10px;
+      border-right: none;
+      border-bottom: none;
+    }
+
+    .corner-tr {
+      top: -10px;
+      right: -10px;
+      border-left: none;
+      border-bottom: none;
+    }
+
+    .corner-bl {
+      bottom: -10px;
+      left: -10px;
+      border-right: none;
+      border-top: none;
+    }
+
+    .corner-br {
+      bottom: -10px;
+      right: -10px;
+      border-left: none;
+      border-top: none;
+    }
+
+    @media (max-width: 600px) {
+      .login-card {
+        width: 95%;
+        padding: 35px 25px;
+        max-width: 100%;
+      }
+
+      .login-title-line1 {
+        font-size: 2rem;
+      }
+
+      .form-input {
+        font-size: 16px;
+      }
+
+      .auth-links {
+        flex-direction: column;
+      }
+
+      .guest-link, .forgot-link {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-bg"></div>
+  <div class="grid-bg"></div>
+  <div class="orb-container">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  <div class="scanlines"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="corner-decor corner-tl"></div>
+      <div class="corner-decor corner-tr"></div>
+      <div class="corner-decor corner-bl"></div>
+      <div class="corner-decor corner-br"></div>
+
+      <div class="login-title">
+        <div class="login-title-line1">NEON</div>
+        <div class="login-title-line2">OVERDRIVE</div>
+      </div>
+      <div class="login-subtitle">▸ PILOT ACCESS PORTAL ▸</div>
+
+      <div class="error-msg" id="error-message"></div>
+
+      <!-- Auth Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">LOGIN</button>
+        <button class="auth-tab" data-tab="register">CREATE PILOT</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="auth-form active">
+        <div class="form-group">
+          <label class="form-label">PILOT ID</label>
+          <input type="text" class="form-input" id="login-user" placeholder="callsign or email" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ACCESS CODE</label>
+          <input type="password" class="form-input" id="login-pass" placeholder="••••••••" required>
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" class="remember-checkbox" id="remember-me">
+          <label class="checkbox-label" for="remember-me">Remember Me</label>
+        </div>
+        <button type="submit" class="form-btn">⚡ ENGAGE GRID</button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" class="auth-form">
+        <div class="form-group">
+          <label class="form-label">PILOT CALLSIGN</label>
+          <input type="text" class="form-input" id="register-user" placeholder="your codename" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">NEURAL LINK EMAIL</label>
+          <input type="email" class="form-input" id="register-email" placeholder="pilot@nexus.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ACCESS CODE</label>
+          <input type="password" class="form-input" id="register-pass" placeholder="••••••••" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CONFIRM CODE</label>
+          <input type="password" class="form-input" id="register-confirm" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="form-btn">✦ INITIALIZE PILOT</button>
+      </form>
+
+      <div class="divider">━━━━ OR ━━━━</div>
+
+      <!-- Google Auth Button -->
+      <button class="google-btn" id="google-login-btn">
+        <span>🔐 GOOGLE LOGIN</span>
+      </button>
+
+      <!-- Links -->
+      <div class="auth-links">
+        <a class="guest-link" id="guest-link">▸ GUEST MODE ▸</a>
+        <a class="forgot-link" id="forgot-link">? HELP</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Particle generation
+    function generateParticles() {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        const x = Math.random() * 100;
+        const y = Math.random() * 100;
+        const size = Math.random() * 3 + 1;
+        particle.style.left = x + '%';
+        particle.style.top = y + '%';
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        particle.style.animation = `float ${5 + Math.random() * 5}s linear infinite`;
+        container.appendChild(particle);
+
+        const style = document.createElement('style');
+        style.textContent = `
+          @keyframes float {
+            0% { transform: translate(0, 0); opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { transform: translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px); opacity: 0; }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+    // Check for remembered credentials
+    window.addEventListener('load', () => {
+      const remembered = localStorage.getItem('neon_remember_user');
+      if (remembered) {
+        const userData = JSON.parse(remembered);
+        document.getElementById('login-user').value = userData.user;
+        document.getElementById('login-pass').value = userData.pass;
+        document.getElementById('remember-me').checked = true;
+      }
+      generateParticles();
+    });
+
+    // Tab switching
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+
+        tab.classList.add('active');
+        const tabName = tab.dataset.tab;
+        document.getElementById(tabName + '-form').classList.add('active');
+        
+        const err = document.getElementById('error-message');
+        err.classList.remove('show');
+        err.textContent = '';
+      });
+    });
+
+    function showError(msg) {
+      const err = document.getElementById('error-message');
+      err.textContent = '⚠ ' + msg + ' ⚠';
+      err.classList.add('show');
+      setTimeout(() => err.classList.remove('show'), 4000);
+    }
+
+    // Login handler
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('.form-btn');
+      const user = document.getElementById('login-user').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const rememberMe = document.getElementById('remember-me').checked;
+
+      if (user.length < 3) {
+        showError('Pilot ID too short (3+ chars required)');
+        return;
+      }
+      if (pass.length < 4) {
+        showError('Access code invalid (4+ chars required)');
+        return;
+      }
+
+      const stored = JSON.parse(localStorage.getItem('neon_user_' + user) || 'null');
+      if (!stored || stored.password !== pass) {
+        showError('Pilot not found or code incorrect');
+        return;
+      }
+
+      // Save remember me
+      if (rememberMe) {
+        localStorage.setItem('neon_remember_user', JSON.stringify({ user, pass }));
+      } else {
+        localStorage.removeItem('neon_remember_user');
+      }
+
+      localStorage.setItem('neon_logged_user', user);
+      btn.textContent = '✓ GRID LOCKED';
+      setTimeout(() => window.location.href = 'index.html', 800);
+    });
+
+    // Register handler
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('.form-btn');
+      const user = document.getElementById('register-user').value.trim();
+      const email = document.getElementById('register-email').value.trim();
+      const pass = document.getElementById('register-pass').value;
+      const confirm = document.getElementById('register-confirm').value;
+
+      if (user.length < 3) {
+        showError('Callsign must be 3+ characters');
+        return;
+      }
+      if (!email.includes('@')) {
+        showError('Invalid neural link email');
+        return;
+      }
+      if (pass.length < 6) {
+        showError('Access code too weak (6+ chars required)');
+        return;
+      }
+      if (pass !== confirm) {
+        showError('Access codes do not match');
+        return;
+      }
+
+      const existing = localStorage.getItem('neon_user_' + user);
+      if (existing) {
+        showError('Pilot callsign already registered');
+        return;
+      }
+
+      localStorage.setItem('neon_user_' + user, JSON.stringify({
+        username: user,
+        email: email,
+        password: pass,
+        created: new Date().toISOString()
+      }));
+      localStorage.setItem('neon_logged_user', user);
+      localStorage.removeItem('neon_remember_user');
+      
+      btn.textContent = '✓ PILOT CREATED';
+      setTimeout(() => window.location.href = 'index.html', 800);
+    });
+
+    // Google login button (improved with direct redirect for demo)
+    document.getElementById('google-login-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      
+      // Demo: Create or use Google guest account
+      const googleUser = 'GOOGLE_USER_' + Date.now();
+      localStorage.setItem('neon_logged_user', googleUser);
+      
+      // Create demo Google profile
+      localStorage.setItem('neon_user_' + googleUser, JSON.stringify({
+        username: googleUser,
+        email: 'pilot@google.com',
+        loginMethod: 'google',
+        created: new Date().toISOString()
+      }));
+
+      const btn = e.target;
+      btn.textContent = '✓ GOOGLE AUTH';
+      setTimeout(() => window.location.href = 'index.html', 800);
+    });
+
+    // Guest login
+    document.getElementById('guest-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.setItem('neon_logged_user', 'GUEST_' + Date.now());
+      localStorage.removeItem('neon_remember_user');
+      const link = e.target;
+      link.textContent = '▸ ENTERING ▸';
+      link.style.textShadow = '0 0 20px #00f0ff';
+      setTimeout(() => window.location.href = 'index.html', 600);
+    });
+
+    // Help/Forgot
+    document.getElementById('forgot-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showError('Try TEST / test123 for demo • Or create new pilot above • Or use Google Auth');
+    });
+
+    // Mouse tracking
+    const card = document.querySelector('.login-card');
+    document.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      
+      const rotateX = (y - centerY) * 0.02;
+      const rotateY = (centerX - x) * 0.02;
+      
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(20px)`;
+    });
+
+    document.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateZ(20px)';
+    });
+  </script>
+</body>
+</html>

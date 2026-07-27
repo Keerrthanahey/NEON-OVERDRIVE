@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON OVERDRIVE // Arcade Edition</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    window.onerror = function(msg, url, line, col, error) {
+      const errDiv = document.createElement('div');
+      errDiv.style.position = 'fixed';
+      errDiv.style.top = '0';
+      errDiv.style.left = '0';
+      errDiv.style.width = '100%';
+      errDiv.style.background = '#ff003c';
+      errDiv.style.color = '#fff';
+      errDiv.style.padding = '15px';
+      errDiv.style.zIndex = '999999';
+      errDiv.style.fontFamily = 'monospace';
+      errDiv.style.fontSize = '14px';
+      errDiv.style.fontWeight = 'bold';
+      errDiv.style.boxShadow = '0 5px 15px rgba(0,0,0,0.5)';
+      errDiv.innerHTML = '🚨 RUNTIME EXCEPTION: ' + msg + ' | ' + (url ? url.split('/').pop() : 'unknown') + ':' + line;
+      document.body.appendChild(errDiv);
+      return false;
+    };
+  </script>
+</head>
+<body>
+
+  <!-- Screen overlays for Weather effects -->
+  <div id="lightning-flash"></div>
+  <div id="rain-screen-effect"></div>
+  <div class="effects-overlay"></div>
+
+  <!-- Three.js Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- ARCADE HUD SYSTEM -->
+  <div id="hud" class="hidden">
+    <!-- Stats Panel (Left) -->
+    <div class="hud-panel glass-panel">
+      <div class="hud-row">
+        <span class="hud-label">Score</span>
+        <span id="score-val" class="hud-value neon-text-cyan">000000</span>
+      </div>
+      <div class="hud-row" style="margin-top: 5px;">
+        <span class="hud-label">Coins</span>
+        <span id="coins-val" class="hud-value neon-text-yellow" style="font-size: 1.3rem;">$000</span>
+      </div>
+    </div>
+    
+    <!-- Speed & Progression (Center) -->
+    <div class="center-hud">
+      <div class="level-badge-container glass-panel">
+        <span class="hud-label" style="color: #fff;">Lvl</span>
+        <span id="level-val" class="level-badge">1</span>
+        <div class="xp-hud-bar">
+          <div id="xp-hud-fill" class="xp-hud-fill"></div>
+        </div>
+      </div>
+      
+      <div class="hud-panel glass-panel" style="align-items: center; min-width: 140px; padding: 6px 15px;">
+        <span id="speed-val" class="hud-value neon-text-pink" style="font-size: 1.3rem;">0 MPH</span>
+      </div>
+      
+      <!-- Active Power-up countdown rings -->
+      <div class="active-powerups">
+        <!-- Shield -->
+        <div id="pow-shield" class="powerup-indicator pow-shield">
+          🛡️
+          <svg><circle cx="16" cy="16" r="14"></circle></svg>
+        </div>
+        <!-- Magnet -->
+        <div id="pow-magnet" class="powerup-indicator pow-magnet">
+          🧲
+          <svg><circle cx="16" cy="16" r="14"></circle></svg>
+        </div>
+        <!-- Double Coins -->
+        <div id="pow-double" class="powerup-indicator pow-double">
+          2X
+          <svg><circle cx="16" cy="16" r="14"></circle></svg>
+        </div>
+        <!-- Hyper Speed -->
+        <div id="pow-hyper" class="powerup-indicator pow-hyper">
+          ⚡
+          <svg><circle cx="16" cy="16" r="14"></circle></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Theme & Settings (Right) -->
+    <div class="hud-panel glass-panel" style="align-items: flex-end;">
+      <div class="hud-row">
+        <span class="hud-label" style="margin-right: 8px;">Theme</span>
+        <div class="theme-selector-hud">
+          <div class="theme-mini-btn" id="theme-btn-synth" style="background: #ff007f;" title="Synthwave"></div>
+          <div class="theme-mini-btn" id="theme-btn-city" style="background: #00f0ff;" title="Cyberpunk City"></div>
+          <div class="theme-mini-btn" id="theme-btn-void" style="background: #a020f0;" title="Digital Void"></div>
+          <div class="theme-mini-btn" id="theme-btn-lava" style="background: #ff4500;" title="Lava World"></div>
+        </div>
+      </div>
+      <div class="hud-row" style="margin-top: 10px;">
+        <button id="sound-btn" class="hud-btn" style="margin-top: 0;">MUTE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINIBOSS HP STATUS BAR -->
+  <div id="boss-health-bar">
+    <div class="boss-title">ALERT // ENEMY DRONE SWARM</div>
+    <div class="boss-bar-bg">
+      <div id="boss-bar-fill" class="boss-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- NEAR-MISS / SKILL COMBO POPUPS -->
+  <div id="combo-container">
+    <div id="combo-text" class="combo-text">1x MULTIPLIER</div>
+    <div id="alert-message" class="alert-message">PERFECT DODGE!</div>
+  </div>
+
+  <!-- MAIN MENU SCREEN -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="tilt-card" id="menu-tilt-card">
+      <div class="glass-panel tilt-inner">
+        <div class="title-container">
+          <h1 class="game-title">NEON</h1>
+          <div class="game-subtitle">OVERDRIVE</div>
+        </div>
+
+        <!-- Mode Selections -->
+        <div class="menu-options">
+          <div class="garage-section-title">Select Mode</div>
+          <div class="mode-selector active" data-mode="classic">
+            <div>
+              <div class="mode-name">Classic Grid</div>
+              <div class="mode-desc">Standard rules, scaling speeds</div>
+            </div>
+          </div>
+          <div class="mode-selector" data-mode="endless">
+            <div>
+              <div class="mode-name">Endless Road</div>
+              <div class="mode-desc">Infinite scaling, max challenge</div>
+            </div>
+          </div>
+          <div class="mode-selector" data-mode="timeattack">
+            <div>
+              <div class="mode-name">Time Attack</div>
+              <div class="mode-desc">Collect chronometers to survive</div>
+            </div>
+          </div>
+          <div class="mode-selector" data-mode="zen">
+            <div>
+              <div class="mode-name">Zen Mode</div>
+              <div class="mode-desc">No obstacles, aesthetic music</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 15px;">
+          <button id="start-btn" class="neon-btn">ENGAGE GRID</button>
+          <button id="garage-btn" class="neon-btn neon-btn-cyan">GARAGE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZATION GARAGE OVERLAY -->
+  <div id="garage-screen" class="overlay-screen hidden">
+    <div class="glass-panel garage-panel">
+      <div class="garage-header">
+        <h2 class="neon-text-cyan" style="font-family: 'Orbitron'; font-weight:900; font-size:1.8rem; letter-spacing:2px;">CUSTOMIZATION BAY</h2>
+        <div>
+          <span class="hud-label">COINS AVAILABLE:</span>
+          <span id="garage-coins" class="neon-text-yellow" style="font-size: 1.4rem; font-family:'Orbitron'; font-weight:700;">$000</span>
+        </div>
+      </div>
+
+      <div class="garage-grid">
+        <!-- Ship Hulls selection -->
+        <div>
+          <div class="garage-section-title">Select Spacecraft</div>
+          <div class="garage-item-list">
+            <div class="garage-card active" data-ship="falcon">
+              <div>
+                <div class="card-title">FALCON-X</div>
+                <div class="card-desc">Sleek, balanced starter frame</div>
+              </div>
+              <div class="card-lock-info">ACTIVE</div>
+            </div>
+            <div class="garage-card" data-ship="nova">
+              <div>
+                <div class="card-title">NOVA REAPER</div>
+                <div class="card-desc">Expanded magnetic collector array</div>
+              </div>
+              <div class="card-lock-info" id="lock-ship-nova">1,000 XP</div>
+            </div>
+            <div class="garage-card" data-ship="phantom">
+              <div>
+                <div class="card-title">PHANTOM WIDOW</div>
+                <div class="card-desc">Ultra-light frame with tight hitboxes</div>
+              </div>
+              <div class="card-lock-info" id="lock-ship-phantom">2,500 XP</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engine particle trails selection -->
+        <div>
+          <div class="garage-section-title">Engine Exhaust Trail</div>
+          <div class="garage-item-list">
+            <div class="garage-card active" data-trail="plasma">
+              <div>
+                <div class="card-title">PLASMA BLUE</div>
+                <div class="card-desc">Standard thermal propulsion discharge</div>
+              </div>
+              <div class="card-lock-info">ACTIVE</div>
+            </div>
+            <div class="garage-card" data-trail="rainbow">
+              <div>
+                <div class="card-title">RAINBOW CHROME</div>
+                <div class="card-desc">Spectrum shifting optical exhaust</div>
+              </div>
+              <div class="card-lock-info" id="lock-trail-rainbow">200 Coins</div>
+            </div>
+            <div class="garage-card" data-trail="binary">
+              <div>
+                <div class="card-title">BINARY VECTOR</div>
+                <div class="card-desc">Streams green digital code matrices</div>
+              </div>
+              <div class="card-lock-info" id="lock-trail-binary">500 Coins</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 15px;">
+        <button id="garage-close-btn" class="neon-btn">SAVE & RETURN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN OVERLAY -->
+  <div id="game-over-screen" class="overlay-screen hidden">
+    <div class="game-over-panel glass-panel">
+      <h2 class="neon-text-pink" style="font-family:'Orbitron'; font-weight:900; font-size:2.4rem; text-align:center; margin-bottom:15px;">GRID DE-SYNC</h2>
+      
+      <!-- XP Progress meter -->
+      <div class="xp-progress-section">
+        <div class="xp-level-row">
+          <span>LEVEL <strong id="go-level">1</strong></span>
+          <span class="neon-text-cyan" id="go-xp-gain">+120 XP</span>
+        </div>
+        <div class="xp-bar-container">
+          <div id="go-xp-fill" class="xp-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="score-summary" style="margin-bottom: 20px;">
+        <div class="score-summary-row" style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+          <span class="row-label">FINAL SCORE</span>
+          <span id="final-score" class="row-value neon-text-pink">000000</span>
+        </div>
+        <div class="score-summary-row" style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+          <span class="row-label">COINS COLLECTED</span>
+          <span id="final-coins" class="row-value neon-text-yellow">$00</span>
+        </div>
+        <div class="score-summary-row" style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+          <span class="row-label">NEAR MISSES</span>
+          <span id="final-near-misses" class="row-value neon-text-cyan">0</span>
+        </div>
+        <div class="score-summary-row" style="display:flex; justify-content:space-between; padding:8px 0;">
+          <span class="row-label">HIGH SCORE RECORD</span>
+          <span id="high-score" class="row-value">000000</span>
+        </div>
+      </div>
+
+      <!-- Achievements row -->
+      <div class="achievements-grid">
+        <div class="badge" id="badge-first">FIRST FLIGHT</div>
+        <div class="badge" id="badge-dodge">DODGE MASTER</div>
+        <div class="badge" id="badge-boss">BOSS SLAYER</div>
+        <div class="badge" id="badge-coin">COIN TYCOON</div>
+      </div>
+
+      <div style="display: flex; gap: 15px; justify-content: center;">
+        <button id="retry-btn" class="neon-btn">RE-ENTER SECTOR</button>
+        <button id="menu-btn" class="neon-btn neon-btn-cyan">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ON-SCREEN MOBILE CONTROLS -->
+  <div id="mobile-controls" class="mobile-controls">
+    <button id="left-mobile-btn" class="mobile-btn">◀</button>
+    <button id="right-mobile-btn" class="mobile-btn">▶</button>
+  </div>
+
+  <!-- WebGL Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Modular Script Layers -->
+  <script src="audio.js"></script>
+  <script src="engine.js"></script>
+  <script src="entities.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
