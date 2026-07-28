@@ -1,0 +1,53 @@
+// OPTIMIZATION FIX - Replace fireCannonAtBoss function in game.js
+// This removes the blocking setInterval and uses requestAnimationFrame instead
+
+// Fires plasma blasters at boss when 3 energy cores are collected - OPTIMIZED (NO BLOCKING)
+function fireCannonAtBoss(boss) {
+  const scene = gameEngine.getScene();
+  const startPos = playerShip.position.clone();
+  
+  const projGeom = new THREE.SphereGeometry(0.7, 8, 8);
+  const projMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
+  const proj = new THREE.Mesh(projGeom, projMat);
+  proj.position.copy(startPos);
+  scene.add(proj);
+
+  // Use requestAnimationFrame instead of setInterval (non-blocking)
+  const startTime = performance.now();
+  const duration = 5000; // 5 seconds max for projectile flight
+
+  function animate(currentTime) {
+    const elapsed = currentTime - startTime;
+    
+    // Check if boss still exists
+    if (!boss || !gameEntities.getCurrentBoss()) {
+      scene.remove(proj);
+      return;
+    }
+
+    const bossPos = boss.mesh.position;
+    const dir = new THREE.Vector3().subVectors(bossPos, proj.position).normalize();
+    proj.position.addScaledVector(dir, 2.5);
+
+    // Add particle trail
+    gameEntities.spawnParticle(
+      proj.position.x, proj.position.y, proj.position.z,
+      (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 2,
+      1.0, 0.8, 0.0, 1.2, 2.5, -0.6
+    );
+
+    // Check collision with boss
+    if (proj.position.distanceTo(bossPos) < 4 || elapsed > duration) {
+      scene.remove(proj);
+      if (proj.position.distanceTo(bossPos) < 4) {
+        boss.takeDamage(25);
+        gameEntities.clearEnergyCores();
+      }
+      return;
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+}

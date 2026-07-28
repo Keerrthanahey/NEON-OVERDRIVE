@@ -633,38 +633,29 @@ function activatePowerup(type) {
   }
 }
 
-// Collisions & Near-Miss mathematical bounds checker
+// Collisions & Near-Miss mathematical bounds checker - OPTIMIZED FOR 60 FPS
 function checkCollisionsAndNearMisses(dt) {
-  const scene = gameEngine.getScene();
   const playerBox = new THREE.Box3();
   playerBox.setFromObject(playerShip);
-  
-  // Custom tight hitbox margins
   playerBox.expandByScalar(gameEntities.getSelectedShip() === 'phantom' ? -0.22 : -0.15);
 
   const shipZ = playerShip.position.z;
   const shipX = playerShip.position.x;
 
-  // 1. Coins checking
+  // 1. COINS - OPTIMIZED with spatial culling
   const coinList = gameEntities.getActiveCoins();
   for (let i = coinList.length - 1; i >= 0; i--) {
     const c = coinList[i];
-    
+    if (Math.abs(c.mesh.position.z - shipZ) > 5 || Math.abs(c.mesh.position.x - shipX) > 8) continue;
     if (playerBox.intersectsBox(c.boundingBox)) {
       if (c.isEnergyCore) {
-        // Collect energy core for boss cannon
         gameEntities.incrementEnergyCores();
         audioEngine.playCoinSFX('epic');
-        
         const count = gameEntities.getEnergyCores();
         if (count >= 3) {
-          // Fire Cannon!
           const boss = gameEntities.getCurrentBoss();
-          if (boss) {
-            // Spawn homing plasma projectile particle path
-            fireCannonAtBoss(boss);
-          }
-          gameEntities.clearAllCoinsEnergy(); // custom clean
+          if (boss) fireCannonAtBoss(boss);
+          gameEntities.clearAllCoinsEnergy();
         } else {
           gameEntities.triggerFloatingMessage(`CORE SECURED [${count}/3]`, "var(--neon-yellow)");
         }
@@ -675,47 +666,37 @@ function checkCollisionsAndNearMisses(dt) {
         audioEngine.playCoinSFX('epic');
         gameEntities.triggerFloatingMessage("TIME CHECKPOINT +8s", "var(--neon-yellow)");
       } else {
-        // Normal coin calculations
         const mult = powerups.double.active ? 2 : 1;
         const rarityCoinVals = { common: 1, rare: 5, epic: 10, legendary: 25, mythic: 100 };
         const val = (rarityCoinVals[c.rarity] || 1) * mult;
-        
         coins += val;
         document.getElementById('coins-val').textContent = `$${coins}`;
-        
         audioEngine.playCoinSFX(c.rarity);
-        
-        // Combo increment
         comboCount++;
         comboTimer = maxComboDuration;
         document.getElementById('combo-text').classList.add('active');
       }
-
-      gameEntities.spawnExplosion(c.mesh.position, c.isPowerup ? 0xffffff : 0xffea00);
+      gameEntities.spawnExplosion(c.mesh.position, c.isPowerup ? 0xffffff : 0xffea00, 6);
       gameEntities.recycleCoin(c, i);
     }
   }
 
-  // 2. Obstacles checking
+  // 2. OBSTACLES - OPTIMIZED
   const obsList = gameEntities.getActiveObstacles();
   for (let i = obsList.length - 1; i >= 0; i--) {
     const o = obsList[i];
-    
-    // Check collisions
+    if (Math.abs(o.mesh.position.z - shipZ) > 5 || Math.abs(o.mesh.position.x - shipX) > 8) continue;
     if (playerBox.intersectsBox(o.boundingBox)) {
       if (powerups.hyper.active) {
-        // Plow through invincibly
-        gameEntities.spawnExplosion(o.mesh.position, 0xff3700);
+        gameEntities.spawnExplosion(o.mesh.position, 0xff3700, 6);
         score += 200;
         audioEngine.playCrashSFX();
         gameEntities.recycleObstacle(o, i);
         gameEngine.triggerScreenShake(0.2, 0.45);
       } else if (powerups.shield.active) {
-        // Shield absorbs impact
         powerups.shield.active = false;
         document.getElementById('pow-shield').classList.remove('active');
-        
-        gameEntities.spawnExplosion(o.mesh.position, 0x00f0ff);
+        gameEntities.spawnExplosion(o.mesh.position, 0x00f0ff, 6);
         audioEngine.playCrashSFX();
         gameEntities.recycleObstacle(o, i);
         gameEngine.triggerScreenShake(0.3, 0.5);
@@ -726,26 +707,15 @@ function checkCollisionsAndNearMisses(dt) {
       }
       continue;
     }
-
-    // --- NEAR MISS CHECKER ---
-    // If obstacle is passing the ship Z position, check lateral X proximity
     if (!o.nearMissChecked && o.mesh.position.z > shipZ - 1.2 && o.mesh.position.z < shipZ + 2.5) {
-      const obsX = o.mesh.position.x;
-      const lateralDist = Math.abs(obsX - shipX);
-      
-      // Near miss threshold (extremely close passing)
+      const lateralDist = Math.abs(o.mesh.position.x - shipX);
       if (lateralDist > 1.25 && lateralDist < 3.25) {
         o.nearMissChecked = true;
-        
         nearMissCount++;
         score += 150;
-        
-        // combo multiplier boost
         comboCount += 2;
         comboTimer = maxComboDuration;
         document.getElementById('combo-text').classList.add('active');
-
-        // Play near miss sound bend
         audioEngine.playNearMissSFX();
         gameEngine.triggerScreenShake(0.18, 0.25);
         gameEntities.triggerFloatingMessage("PERFECT DODGE! +150", "var(--neon-yellow)");
@@ -753,13 +723,14 @@ function checkCollisionsAndNearMisses(dt) {
     }
   }
 
-  // 3. Traffic vehicles checking (dodging police cars)
+  // 3. TRAFFIC - OPTIMIZED
   const trafficList = gameEntities.getActiveTraffic();
   for (let i = trafficList.length - 1; i >= 0; i--) {
     const t = trafficList[i];
+    if (Math.abs(t.mesh.position.z - shipZ) > 5 || Math.abs(t.mesh.position.x - shipX) > 8) continue;
     if (playerBox.intersectsBox(t.boundingBox)) {
       if (powerups.hyper.active) {
-        gameEntities.spawnExplosion(t.mesh.position, 0xffffff);
+        gameEntities.spawnExplosion(t.mesh.position, 0xffffff, 6);
         score += 300;
         audioEngine.playCrashSFX();
         gameEntities.recycleTraffic(t, i);
